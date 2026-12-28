@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'">
+<title>RicoDessau Smart Repair</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="icon.png" alt=""><div><strong>SMART REPAIR</strong><small>RICODESSAU</small></div></div>
+  <div id="status" class="status"><i></i><span>Suche Handy …</span></div>
+</header>
+<div class="shell">
+  <nav>
+    <button data-page="phone" class="selected">Handy erkennen</button>
+    <button data-page="backup">Daten sichern</button>
+    <button data-page="software">Software</button>
+    <button data-page="reset">Werksreset</button>
+    <button data-page="restore">Zurückspielen</button>
+  </nav>
+  <main>
+    <section id="setup" class="card" hidden>
+      <h2>Einmalig einrichten</h2>
+      <p>Smart Repair braucht Googles Platform-Tools (adb und fastboot). Sie werden direkt von Google geladen. Mit dem Laden stimmst du Googles Bedingungen zu.</p>
+      <div class="row"><button data-link="terms">Bedingungen lesen</button><button id="install" class="primary">Zustimmen und laden</button></div>
+    </section>
+
+    <section data-section="phone">
+      <h1>Handy anschließen</h1>
+      <div class="card">
+        <ol>
+          <li>Am Handy: Einstellungen → Über das Telefon → sieben Mal auf „Build-Nummer“ tippen.</li>
+          <li>Entwickleroptionen → „USB-Debugging“ einschalten.</li>
+          <li>Kabel anschließen und am Handy „Zulassen“ tippen.</li>
+        </ol>
+        <p id="hint" class="hint"></p>
+      </div>
+      <div class="card">
+        <h2>Gerät</h2>
+        <div class="row">
+          <label>Marke<select id="brand"></select></label>
+          <label>Modell<select id="model"></select></label>
+        </div>
+        <dl id="facts"></dl>
+      </div>
+    </section>
+
+    <section data-section="backup" hidden>
+      <h1>Daten sichern</h1>
+      <div class="card">
+        <p>Bilder, Videos (auch aus WhatsApp) und Kontakte kommen auf deinen PC. Das Handy muss eingeschaltet, entsperrt und freigegeben sein. Apps, Chats und App-Daten sind nicht dabei.</p>
+        <button id="backup" class="primary needs-ready">Jetzt sichern</button>
+      </div>
+    </section>
+
+    <section data-section="software" hidden>
+      <h1>Software</h1>
+      <div class="card">
+        <h2>Nach Updates suchen</h2>
+        <p>Das Handy fragt selbst beim Hersteller nach und zeigt die neueste Version.</p>
+        <button id="updates" class="needs-ready">Update-Seite am Handy öffnen</button>
+      </div>
+      <div class="card" data-brand="Nothing">
+        <h2>Nothing: System neu installieren</h2>
+        <p>Lade das vollständige OTA-Paket („Full OTA“) für genau dein Modell. Das Archiv wird von der Community geführt und verweist auf Nothings Server.</p>
+        <button data-link="Nothing">Firmware-Archiv öffnen</button>
+        <h3>Handy startet noch</h3>
+        <p>Paket kopieren, dann am Handy <code>*#*#682#*#*</code> wählen und das Update dort starten.</p>
+        <button id="copy" class="needs-ready">ZIP aufs Handy kopieren</button>
+        <h3>Handy startet nicht mehr</h3>
+        <p>In den Wiederherstellungsmodus gehen (Tasten je nach Modell), „Apply update from ADB“ wählen.</p>
+        <button id="sideload" class="needs-sideload">ZIP einspielen</button>
+      </div>
+      <div class="card" data-brand="Samsung">
+        <h2>Samsung: System neu installieren</h2>
+        <p>Samsungs Programm Smart Switch hat eine Notfall-Wiederherstellung für die Software. Ob dein Modell angeboten wird, zeigt Smart Switch selbst.</p>
+        <button data-link="Samsung">Smart Switch öffnen</button>
+      </div>
+      <div class="card" data-brand="Honor">
+        <h2>Honor: System neu installieren</h2>
+        <p>Die offizielle Honor Suite bietet unter „System Recovery“ die Wiederherstellung an.</p>
+        <button data-link="Honor">Honor Suite öffnen</button>
+      </div>
+      <div class="card" data-brand="Google">
+        <h2>Pixel: System neu installieren</h2>
+        <p>Googles Flash-Werkzeug läuft im Browser.</p>
+        <button data-link="Google">Android Flash Tool öffnen</button>
+      </div>
+      <div class="card" data-brand="other">
+        <h2>Neuinstallation</h2>
+        <p>Für diese Marke gibt es hier noch keine Anleitung. Bitte den Hersteller fragen.</p>
+      </div>
+    </section>
+
+    <section data-section="reset" hidden>
+      <h1>Werksreset</h1>
+      <div class="card warn">
+        <p><strong>Ein Werksreset löscht alles auf dem Handy.</strong> Danach verlangt Android das Google-Konto, das vorher angemeldet war. Halte E-Mail und Passwort bereit.</p>
+        <label class="check"><input type="checkbox" id="sure"> Meine Daten sind gesichert und ich kenne mein Google-Konto.</label>
+      </div>
+      <div class="card">
+        <h2>Handy startet noch</h2>
+        <p>Am Handy: Einstellungen → nach „Zurücksetzen“ suchen → „Alle Daten löschen“.</p>
+        <h2>Über den Wiederherstellungsmodus</h2>
+        <p>Dort „Wipe data/factory reset“ wählen (Lautstärketasten zum Bewegen, Ein-Taste zum Bestätigen).</p>
+        <button id="recovery" class="needs-ready needs-sure">In den Wiederherstellungsmodus neu starten</button>
+      </div>
+    </section>
+
+    <section data-section="restore" hidden>
+      <h1>Zurückspielen</h1>
+      <div class="card">
+        <p>Handy neu einrichten, USB-Debugging wieder einschalten, dann den Sicherungsordner wählen. Für die Kontakte danach am Handy: Kontakte → Importieren → Download/Kontakte.vcf.</p>
+        <button id="restore" class="primary needs-ready">Sicherung wählen und zurückspielen</button>
+      </div>
+    </section>
+
+    <div id="work" class="card" hidden><progress id="bar" max="1" value="0"></progress><p id="file"></p></div>
+    <div id="message" class="card" role="status" hidden></div>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "name": "ricodessau-smart-repair",
+  "productName": "RicoDessau Smart Repair",
+  "version": "0.1.0",
+  "description": "Rettet Bilder, Videos und Kontakte von Android-Handys und hilft bei der Neuinstallation",
+  "author": "RicoDessau – Medien & IT-Dienstleistungen",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test dist/test/*.test.js",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "de.ricodessau.smartrepair",
+    "productName": "RicoDessau Smart Repair",
+    "files": [
+      "dist/**",
+      "!dist/test/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "artifactName": "RicoDessau-Smart-Repair-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}
