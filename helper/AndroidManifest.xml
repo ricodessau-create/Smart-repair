@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- targetSdk 33: Nur so darf wipeData auch ab Android 14 das ganze Gerät zurücksetzen. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.ricodessau.reset" android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="33"/>
+  <!-- testOnly: Der Geräteverwalter lässt sich wieder entfernen, falls der Reset scheitert. -->
+  <application android:label="Smart Repair Reset" android:testOnly="true" android:allowBackup="false">
+    <receiver android:name=".Admin" android:exported="true" android:permission="android.permission.BIND_DEVICE_ADMIN">
+      <meta-data android:name="android.app.device_admin" android:resource="@xml/admin"/>
+      <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/></intent-filter>
+    </receiver>
+    <!-- DUMP hat nur die adb-Shell: Andere Apps können den Reset nicht auslösen. -->
+    <receiver android:name=".Wipe" android:exported="true" android:permission="android.permission.DUMP"/>
+  </application>
+</manifest>

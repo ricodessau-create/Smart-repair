@@ -95,16 +95,21 @@
 
     <section data-section="reset" hidden>
       <h1>Werksreset</h1>
-      <div class="card warn">
-        <p><strong>Ein Werksreset löscht alles auf dem Handy.</strong> Danach verlangt Android das Google-Konto, das vorher angemeldet war. Halte E-Mail und Passwort bereit.</p>
-        <label class="check"><input type="checkbox" id="sure"> Meine Daten sind gesichert und ich kenne mein Google-Konto.</label>
+      <div class="card">
+        <h2>Vom PC zurücksetzen</h2>
+        <p>Löscht alles auf dem Handy. Vorher muss unter „Daten sichern“ eine vollständige Sicherung durchgelaufen sein. Konten (Google, Samsung …) müssen am Handy entfernt sein, Smart Repair prüft das und öffnet die richtige Seite.</p>
+        <button id="reset" class="primary needs-ready">Vom PC zurücksetzen</button>
       </div>
       <div class="card">
-        <h2>Handy startet noch</h2>
+        <h2>Von Hand, falls das Handy den Weg vom PC ablehnt</h2>
         <p>Am Handy: Einstellungen → nach „Zurücksetzen“ suchen → „Alle Daten löschen“.</p>
-        <h2>Über den Wiederherstellungsmodus</h2>
-        <p>Dort „Wipe data/factory reset“ wählen (Lautstärketasten zum Bewegen, Ein-Taste zum Bestätigen).</p>
-        <button id="recovery" class="needs-ready needs-sure">In den Wiederherstellungsmodus neu starten</button>
+        <p data-guide="Nothing">Ohne Menü: ausschalten, „Leiser“ und Ein-Taste halten, im Fastboot-Menü „Recovery“ wählen, dann „Wipe data/factory reset“.</p>
+        <p data-guide="Samsung">Ohne Menü: ausschalten, Kabel zum PC anschließen, „Lauter“ und Ein-Taste halten, dann „Wipe data/factory reset“.</p>
+        <p data-guide="Honor">Ohne Menü: ausschalten, „Lauter“ und Ein-Taste halten, dann „Daten löschen“.</p>
+        <p data-guide="Google">Ohne Menü: ausschalten, „Leiser“ und Ein-Taste halten, „Recovery mode“ wählen, dann „Wipe data/factory reset“.</p>
+        <p data-guide="other">Ohne Menü: Die Tasten für den Wiederherstellungsmodus stehen beim Hersteller.</p>
+        <p class="hint">Die Tasten können je nach Modell abweichen. Nach dem Reset verlangt Android unter Umständen das frühere Google-Konto.</p>
+        <button id="recovery" class="needs-ready">In den Wiederherstellungsmodus neu starten</button>
       </div>
     </section>
 

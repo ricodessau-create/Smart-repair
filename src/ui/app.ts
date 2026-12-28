@@ -24,11 +24,9 @@ function options(select: HTMLSelectElement, values: string[], selected = "") {
 function update() {
   for (const button of all(".needs-ready") as HTMLButtonElement[]) button.disabled = working || device?.mode !== "ready";
   for (const button of all(".needs-sideload") as HTMLButtonElement[]) button.disabled = working || device?.mode !== "sideload";
-  if (!$<HTMLInputElement>("sure").checked) for (const button of all(".needs-sure") as HTMLButtonElement[]) button.disabled = true;
-  for (const card of all("[data-brand]")) {
-    const known = ["Nothing", "Samsung", "Honor", "Google"].includes(brand.value);
-    card.hidden = card.dataset.brand !== (known ? brand.value : "other");
-  }
+  const known = ["Nothing", "Samsung", "Honor", "Google"].includes(brand.value) ? brand.value : "other";
+  for (const card of all("[data-brand]")) card.hidden = card.dataset.brand !== known;
+  for (const guide of all("[data-guide]")) guide.hidden = guide.dataset.guide !== known;
 }
 
 const HINTS: Record<string, string> = {
@@ -111,6 +109,17 @@ act("restore", async (serial) => {
   return [`${result.restored} Dateien zurückgespielt.`, result.failed.length ? `${result.failed.length} Dateien schlugen fehl.` : "",
     result.contacts ? "Kontakte liegen unter Download/Kontakte.vcf. Bitte in der Kontakte-App importieren." : ""].filter(Boolean).join("\n");
 });
+act("reset", async (serial) => {
+  const result = await repair.call("reset", serial);
+  if (!result) return "";
+  if (result.status === "nobackup") return "Bitte zuerst unter „Daten sichern“ eine vollständige Sicherung machen.";
+  if (result.status === "started") return "Das Handy wird zurückgesetzt. Danach neu einrichten und unter „Zurückspielen“ weitermachen.";
+  if (result.status === "accounts") {
+    return ["Fast geschafft. Bitte am Handy zuerst entfernen und dann erneut klicken:", ...result.accounts,
+      result.users > 1 ? "Weitere Benutzer oder Profile (Einstellungen → Nutzer)" : ""].filter(Boolean).join("\n");
+  }
+  return `Dieses Handy lässt den Reset vom PC nicht zu. Nutze den Weg „Von Hand“ darunter.\nMeldung: ${result.reason.slice(0, 300)}`;
+});
 act("updates", async (serial) => (await repair.call("updates", serial), "Schau auf das Handy."));
 act("recovery", async (serial) => (await repair.call("recovery", serial), "Das Handy startet neu."));
 act("copy", async (serial) => ((await repair.call("copyFirmware", serial)) ? "Kopiert. Jetzt am Handy *#*#682#*#* wählen." : ""));
@@ -129,7 +138,6 @@ for (const button of all("nav button")) button.onclick = () => {
   say("");
 };
 for (const button of all("[data-link]")) button.onclick = () => void repair.call("link", button.dataset.link);
-$("sure").onchange = update;
 brand.onchange = () => { options(model, catalog[brand.value] ?? []); update(); };
 
 async function start() {

@@ -4,9 +4,14 @@ import { installTools, runner, TERMS_URL, toolsReady } from "./adb";
 import { backup, restore } from "./backup";
 import { CATALOG } from "./catalog";
 import { detect } from "./device";
+import { resetFromPc } from "./reset";
 
 let window: BrowserWindow;
 let busy = false;
+/** Handys (Seriennummer), die in dieser Sitzung vollständig gesichert wurden. */
+const saved = new Set<string>();
+
+const helperApk = () => (app.isPackaged ? join(process.resourcesPath, "smart-repair-reset.apk") : join(__dirname, "..", "helper", "smart-repair-reset.apk"));
 
 const dir = () => app.getPath("userData");
 const run = runner(app.getPath("userData"));
@@ -49,11 +54,27 @@ const actions: Record<string, (...args: string[]) => unknown> = {
     if (!base) return null;
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
     const target = join(base, `SmartRepair-Sicherung-${stamp}`);
-    return { target, ...(await backup(run, serial, name, target, progress)) };
+    saved.delete(serial);
+    const result = await backup(run, serial, name, target, progress);
+    if (!result.failed.length && !result.contactsError) saved.add(serial);
+    return { target, ...result };
   }),
   restore: (serial) => job(async () => {
     const source = await pick("Welche Sicherung zurückspielen?", ["openDirectory"]);
     return source ? restore(run, serial, source, progress) : null;
+  }),
+  reset: (serial) => job(async () => {
+    // Die Prüfung liegt hier und nicht in der Oberfläche.
+    if (!saved.has(serial)) return { status: "nobackup" };
+    const answer = await dialog.showMessageBox(window, {
+      type: "warning", buttons: ["Abbrechen", "Jetzt alles löschen"], defaultId: 0, cancelId: 0,
+      message: "Handy jetzt auf Werkseinstellungen zurücksetzen?",
+      detail: "Alle Daten auf dem Handy werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    });
+    if (answer.response !== 1) return null;
+    const result = await resetFromPc(run, serial, helperApk());
+    if (result.status === "started") saved.delete(serial);
+    return result;
   }),
   updates: (serial) => adb(serial, "shell", "am start -a android.settings.SYSTEM_UPDATE_SETTINGS"),
   recovery: (serial) => adb(serial, "reboot", "recovery"),
