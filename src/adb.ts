@@ -33,9 +33,10 @@ export async function installTools(dir: string): Promise<void> {
   if (!reply.ok) throw new Error(`Download fehlgeschlagen (HTTP ${reply.status}).`);
   const zip = join(dir, "platform-tools.zip");
   await writeFile(zip, Buffer.from(await reply.arrayBuffer()));
-  // Windows 10 und neuer bringen tar mit, das auch ZIP entpackt.
+  // Windows 10 und neuer bringen tar mit, das auch ZIP entpackt. Fester Pfad: kein fremdes tar aus dem PATH.
+  const tar = process.platform === "win32" ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
   await new Promise<void>((resolve, reject) =>
-    execFile("tar", ["-xf", zip, "-C", dir], { windowsHide: true }, (error) => (error ? reject(error) : resolve())),
+    execFile(tar, ["-xf", zip, "-C", dir], { windowsHide: true }, (error) => (error ? reject(error) : resolve())),
   );
   await rm(zip, { force: true });
 }
