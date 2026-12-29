@@ -140,6 +140,21 @@ for (const button of all("nav button")) button.onclick = () => {
 for (const button of all("[data-link]")) button.onclick = () => void repair.call("link", button.dataset.link);
 brand.onchange = () => { options(model, catalog[brand.value] ?? []); update(); };
 
+async function offerUpdate() {
+  const version: string | undefined = await repair.call("checkUpdate").catch(() => undefined);
+  if (!version) return;
+  $("updateText").textContent = `Version ${version} ist da.`;
+  $("update").hidden = false;
+  $("updateLater").onclick = () => ($("update").hidden = true);
+  $("updateInstall").onclick = () =>
+    void work(async () => {
+      const result = await repair.call("installUpdate");
+      if (result === "restart") return "Das Update wird installiert. Smart Repair startet gleich neu.";
+      $("update").hidden = true;
+      return "Kein Update mehr verfügbar.";
+    });
+}
+
 async function start() {
   const info = await repair.call("info");
   catalog = info.catalog;
@@ -152,5 +167,6 @@ async function start() {
     return "Eingerichtet. Schließe jetzt dein Handy an.";
   });
   void poll();
+  void offerUpdate();
 }
 void start();

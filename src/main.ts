@@ -5,9 +5,11 @@ import { backup, restore } from "./backup";
 import { CATALOG } from "./catalog";
 import { detect } from "./device";
 import { resetFromPc } from "./reset";
+import { download, findUpdate, install as installUpdate } from "./update";
 
 let window: BrowserWindow;
 let busy = false;
+let pendingUpdate: Awaited<ReturnType<typeof findUpdate>>;
 /** Handys (Seriennummer), die in dieser Sitzung vollständig gesichert wurden. */
 const saved = new Set<string>();
 
@@ -49,6 +51,20 @@ const actions: Record<string, (...args: string[]) => unknown> = {
   installTools: () => job(() => installTools(dir())),
   detect: () => (busy || !toolsReady(dir()) ? null : detect(run)),
   link: (key) => (LINKS[key] ? shell.openExternal(LINKS[key]) : undefined),
+  checkUpdate: () => job(async () => {
+    if (!app.isPackaged) return undefined;
+    // Ohne Netz oder Liste startet die App einfach normal weiter.
+    const update = await findUpdate(app.getVersion()).catch(() => undefined);
+    pendingUpdate = update;
+    return update?.version;
+  }),
+  installUpdate: () => job(async () => {
+    if (!pendingUpdate) return "none";
+    const file = await download(pendingUpdate, join(app.getPath("temp"), "RicoDessau-Smart-Repair-Update"), (percent, text) => progress(percent, 100, text));
+    installUpdate(file);
+    setTimeout(() => app.quit(), 400);
+    return "restart";
+  }),
   backup: (serial, name) => job(async () => {
     const base = await pick("Wohin sichern?", ["openDirectory", "createDirectory"]);
     if (!base) return null;

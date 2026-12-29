@@ -1,5 +1,7 @@
 #!/bin/bash
-# Baut das Windows-Setup nach release/. Braucht: makensis, 7z, python3 mit Pillow.
+# Baut das Windows-Setup nach release/ und veröffentlicht es optional auf der Homepage.
+# Aufruf: scripts/release.sh [Ordner public/downloads der Homepage]
+# Braucht: makensis, 7z, python3 mit Pillow.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME="RicoDessau-Smart-Repair-Windows-Setup.exe"
@@ -19,3 +21,12 @@ cp scripts/setup.nsi "$WORK/"
 (cd "$WORK" && makensis -V2 -DPLUGINS="$PLUGINS" setup.nsi)
 cp "$WORK/$NAME" release/
 ls -l "release/$NAME"
+
+if [ -n "${1:-}" ]; then
+  SITE="$(realpath "$1")"
+  VERSION="$(node -p 'require("./package.json").version')"
+  size=$(stat -c%s "release/$NAME")
+  [ "$size" -lt 104857600 ] || { echo "Zu groß für GitHub: release/$NAME ($size Byte)"; exit 1; }
+  cp "release/$NAME" "$SITE/"
+  node scripts/liste.mjs "$SITE" "$VERSION"
+fi
