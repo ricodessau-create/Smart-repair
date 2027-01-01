@@ -268,6 +268,25 @@ Function un.Start
   nsDialogs::Show
 FunctionEnd
 
+; Zieht den Inhalt von $1 nach $2 um; $3 zählt, was liegen blieb.
+Function Umziehen
+  StrCpy $3 0
+  CreateDirectory $2
+  FindFirst $4 $5 "$1\*.*"
+  ${DoWhile} $5 != ""
+    ${If} $5 != "."
+    ${AndIf} $5 != ".."
+      ClearErrors
+      Rename "$1\$5" "$2\$5"
+      ${If} ${Errors}
+        IntOp $3 $3 + 1
+      ${EndIf}
+    ${EndIf}
+    FindNext $4 $5
+  ${Loop}
+  FindClose $4
+FunctionEnd
+
 Section
   SetAutoClose true
   SetDetailsPrint textonly
@@ -295,12 +314,12 @@ Section
   DetailPrint "Fast fertig"
   SetDetailsPrint none
 
+  ; Läuft das Programm noch, lässt sich seine .exe nicht zum Schreiben öffnen.
   StrCpy $8 0
-  tauschen:
-  ${If} ${FileExists} "$INSTDIR\*.*"
-    RMDir /r "$INSTDIR.alt"
+  warten:
+  ${If} ${FileExists} "$INSTDIR\${N}.exe"
     ClearErrors
-    Rename "$INSTDIR" "$INSTDIR.alt"
+    FileOpen $0 "$INSTDIR\${N}.exe" a
     ${If} ${Errors}
       IntOp $8 $8 + 1
       ${If} $8 == 3
@@ -310,24 +329,43 @@ Section
       ${EndIf}
       ${If} $8 < 30
         Sleep 1000
-        Goto tauschen
+        Goto warten
       ${EndIf}
       StrCpy $8 0
-      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Bitte beende ${N}, damit ich es ersetzen kann." /SD IDCANCEL IDRETRY tauschen
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Bitte beende ${N}, damit ich es ersetzen kann." /SD IDCANCEL IDRETRY warten
       RMDir /r "$INSTDIR.neu"
       SetErrorLevel 3
       Quit
     ${EndIf}
+    FileClose $0
   ${EndIf}
-  ClearErrors
-  Rename "$INSTDIR.neu" "$INSTDIR"
-  ${If} ${Errors}
-    Rename "$INSTDIR.alt" "$INSTDIR"
+
+  ; Der Inhalt wird getauscht, nicht der Ordner: Ein offenes Explorer-Fenster stört so nicht.
+  RMDir /r "$INSTDIR.alt"
+  StrCpy $1 "$INSTDIR"
+  StrCpy $2 "$INSTDIR.alt"
+  Call Umziehen
+  ${If} $3 == 0
+    StrCpy $1 "$INSTDIR.neu"
+    StrCpy $2 "$INSTDIR"
+    Call Umziehen
+    ${If} $3 != 0
+      StrCpy $1 "$INSTDIR"
+      StrCpy $2 "$INSTDIR.neu"
+      Call Umziehen
+      StrCpy $3 1
+    ${EndIf}
+  ${EndIf}
+  ${If} $3 != 0
+    StrCpy $1 "$INSTDIR.alt"
+    StrCpy $2 "$INSTDIR"
+    Call Umziehen
     RMDir /r "$INSTDIR.neu"
-    MessageBox MB_ICONSTOP "${N} ließ sich nicht installieren. Die bisherige Fassung bleibt." /SD IDOK
+    MessageBox MB_ICONSTOP "${N} ließ sich nicht ersetzen, weil eine Datei gesperrt ist. Die bisherige Fassung bleibt. Nach einem Neustart des Computers klappt es." /SD IDOK
     SetErrorLevel 4
     Quit
   ${EndIf}
+  RMDir "$INSTDIR.neu"
   RMDir /r "$INSTDIR.alt"
 
   SetOutPath $INSTDIR
