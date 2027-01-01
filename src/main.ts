@@ -5,11 +5,11 @@ import { backup, restore } from "./backup";
 import { CATALOG } from "./catalog";
 import { detect } from "./device";
 import { resetFromPc } from "./reset";
-import { download, findUpdate, install as installUpdate } from "./update";
+import { install as installUpdate, Updater } from "./update";
 
 let window: BrowserWindow;
 let busy = false;
-let pendingUpdate: Awaited<ReturnType<typeof findUpdate>>;
+let updater: Updater | undefined;
 /** Handys (Seriennummer), die in dieser Sitzung vollständig gesichert wurden. */
 const saved = new Set<string>();
 
@@ -51,17 +51,15 @@ const actions: Record<string, (...args: string[]) => unknown> = {
   installTools: () => job(() => installTools(dir())),
   detect: () => (busy || !toolsReady(dir()) ? null : detect(run)),
   link: (key) => (LINKS[key] ? shell.openExternal(LINKS[key]) : undefined),
-  checkUpdate: () => job(async () => {
-    if (!app.isPackaged) return undefined;
-    // Ohne Netz oder Liste startet die App einfach normal weiter.
-    const update = await findUpdate(app.getVersion()).catch(() => undefined);
-    pendingUpdate = update;
-    return update?.version;
-  }),
+  checkUpdate: () => {
+    const current = app.getVersion();
+    // Ohne Netz läuft die App einfach weiter, stündlich folgt der nächste Versuch.
+    return (updater?.check() ?? Promise.resolve(undefined)).then((version) => ({ current, version }), () => ({ current, offline: true }));
+  },
   installUpdate: () => job(async () => {
-    if (!pendingUpdate) return "none";
-    const file = await download(pendingUpdate, join(app.getPath("temp"), "RicoDessau-Smart-Repair-Update"), (percent, text) => progress(percent, 100, text));
-    installUpdate(file);
+    if (!updater?.ready) return "none";
+    installUpdate(updater.ready.path);
+    updater = undefined;
     setTimeout(() => app.quit(), 400);
     return "restart";
   }),
@@ -110,7 +108,16 @@ const actions: Record<string, (...args: string[]) => unknown> = {
   }),
 };
 
+// Nur ein Fenster: Ein zweiter Start holt das laufende nach vorn und stört kein Update.
+if (!app.requestSingleInstanceLock()) app.exit();
+app.on("second-instance", () => {
+  if (!window || window.isDestroyed()) return;
+  if (window.isMinimized()) window.restore();
+  window.focus();
+});
+
 app.whenReady().then(() => {
+  if (app.isPackaged) updater = new Updater(app.getVersion(), join(dir(), "update"));
   for (const [name, action] of Object.entries(actions)) ipcMain.handle(name, (_, ...args: string[]) => action(...args));
   window = new BrowserWindow({
     width: 1120, height: 780, minWidth: 900, minHeight: 640, backgroundColor: "#080b18", title: "RicoDessau Smart Repair",
@@ -123,5 +130,9 @@ app.whenReady().then(() => {
     if (busy && dialog.showMessageBoxSync(window, { type: "warning", buttons: ["Weiterlaufen lassen", "Trotzdem beenden"], message: "Es läuft noch eine Aufgabe." }) === 0) event.preventDefault();
   });
   void window.loadFile(join(__dirname, "ui", "index.html"));
+});
+// Ein geladenes Update kommt beim Beenden unsichtbar dran.
+app.on("will-quit", () => {
+  if (updater?.ready) installUpdate(updater.ready.path, true);
 });
 app.on("window-all-closed", () => app.quit());

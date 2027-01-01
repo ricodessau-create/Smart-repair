@@ -140,12 +140,20 @@ for (const button of all("nav button")) button.onclick = () => {
 for (const button of all("[data-link]")) button.onclick = () => void repair.call("link", button.dataset.link);
 brand.onchange = () => { options(model, catalog[brand.value] ?? []); update(); };
 
-async function offerUpdate() {
-  const version: string | undefined = await repair.call("checkUpdate").catch(() => undefined);
-  if (!version) return;
-  $("updateText").textContent = `Version ${version} ist da.`;
+/** Neue Fassungen lädt die App im Hintergrund; eingespielt werden sie beim Beenden oder auf Knopfdruck. */
+let later = "";
+async function checkUpdate(asked = false) {
+  const label = $("version");
+  if (asked) label.textContent = "Suche Updates …";
+  const { current, version, offline } = await repair.call("checkUpdate");
+  label.textContent = version ? `Version ${version} ist bereit` : offline && asked ? "Keine Verbindung" : asked ? `Version ${current} ist aktuell` : `Version ${current}`;
+  if (!version || (version === later && !asked)) return;
+  $("updateText").textContent = `Version ${version} ist geladen und wird beim Beenden eingespielt.`;
   $("update").hidden = false;
-  $("updateLater").onclick = () => ($("update").hidden = true);
+  $("updateLater").onclick = () => {
+    later = version;
+    $("update").hidden = true;
+  };
   $("updateInstall").onclick = () =>
     void work(async () => {
       const result = await repair.call("installUpdate");
@@ -167,6 +175,8 @@ async function start() {
     return "Eingerichtet. Schließe jetzt dein Handy an.";
   });
   void poll();
-  void offerUpdate();
+  $("version").onclick = () => void checkUpdate(true);
+  void checkUpdate();
+  setInterval(() => void checkUpdate(), 3600000);
 }
 void start();

@@ -1,7 +1,7 @@
 {
   "name": "ricodessau-smart-repair",
   "productName": "RicoDessau Smart Repair",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Rettet Bilder, Videos und Kontakte von Android-Handys und hilft bei der Neuinstallation",
   "author": "RicoDessau – Medien & IT-Dienstleistungen",
   "private": true,

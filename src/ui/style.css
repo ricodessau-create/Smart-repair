@@ -10,6 +10,9 @@ header { display:flex; justify-content:space-between; align-items:center; paddin
 .status { display:flex; gap:8px; align-items:center; color:var(--muted); }
 .status i { width:8px; height:8px; border-radius:50%; background:#e6a23c; }
 .status.ok i { background:#3ddc97; box-shadow:0 0 8px #3ddc97; }
+.right { display:flex; align-items:center; gap:10px; }
+#version { background:none; border:0; padding:4px 10px; color:var(--muted); font-size:12px; }
+#version:hover { color:var(--text); }
 .shell { flex:1; display:flex; min-height:0; }
 nav { width:210px; padding:16px 12px; background:var(--bar); border-right:1px solid var(--line); display:flex; flex-direction:column; gap:4px; }
 nav button { text-align:left; background:none; border:0; border-left:2px solid transparent; }
