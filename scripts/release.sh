@@ -16,7 +16,7 @@ find $W/locales -type f ! -name de.pak ! -name en-US.pak -delete
 RES="$(find "$HOME/.cache/electron-builder" -name 'nsis-resources-*.7z' | head -n 1)"
 if [ -n "$RES" ]; then 7z x -o"$WORK/nsis" "$RES" >/dev/null; PLUGINS="$WORK/nsis/plugins/x86-unicode"
 else PLUGINS="$(dirname "$(find "$HOME/.cache/electron-builder" -name nsis7z.dll -path '*x86-unicode*' | head -n 1)")"; fi
-python3 -I -c "from PIL import Image; Image.open('build/icon.png').save('$WORK/app.ico',sizes=[(16,16),(32,32),(48,48),(256,256)])"
+cp build/icon.ico "$WORK/app.ico"
 cp scripts/setup.nsi "$WORK/"
 (cd "$WORK" && makensis -V2 -DPLUGINS="$PLUGINS" setup.nsi)
 cp "$WORK/$NAME" release/
